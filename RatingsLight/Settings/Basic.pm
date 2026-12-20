@@ -34,11 +34,11 @@ sub page {
 }
 
 sub currentPage {
-	return Slim::Utils::Strings::string('PLUGIN_RATINGSLIGHT_SETTINGS_VARIOUS');
+	return 'PLUGIN_RATINGSLIGHT_SETTINGS_VARIOUS';
 }
 
 sub pages {
-	return [{ 'name' => Slim::Utils::Strings::string('PLUGIN_RATINGSLIGHT_SETTINGS_VARIOUS'), 'page' => page() }];
+	return [{ 'name' => 'PLUGIN_RATINGSLIGHT_SETTINGS_VARIOUS', 'page' => page() }];
 }
 
 sub prefs {

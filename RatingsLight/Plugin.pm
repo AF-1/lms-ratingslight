@@ -44,7 +44,7 @@ my $log = Slim::Utils::Log->addLogCategory({
 my $prefs = preferences('plugin.ratingslight');
 my $serverPrefs = preferences('server');
 
-my (%restoreitem, $currentKey, $inTrack, $inValue, $backupFH, $backupParser, $backupParserNB);
+my (%restoreitem, %restoredLastRated, $currentKey, $inTrack, $inValue, $backupFH, $backupParser, $backupParserNB);
 my ($restorestarted, $restoreTotalCount, $restoreProcessedCount, $restoreDone, $opened);
 my ($restoreCount, $restoreErrors, $unidentifiableCount, $unmatchedCount, $backupSourceOS, $backupSourceCodepage, $preferCodepageFirst) = (0, 0, 0, 0, undef, undef, 0);
 my @unmatchedTrackURLs;
@@ -2250,6 +2250,7 @@ sub restoreFromBackup {
 	}
 
 	@unmatchedTrackURLs = ();
+	%restoredLastRated = ();
 	$prefs->set('status_backuprestore', 2);
 	$prefs->set('backuprestoreprogresspercentage', 0);
 	$prefs->set('backuprestoreresult', 0);
@@ -2660,7 +2661,13 @@ sub handleEndElement {
 							$log->error("Invalid urlmd5 in backup file, skipping candidate: $urlmd5Candidate");
 							next;
 						}
-						my $rowsAffected = eval { $dbh->do('update tracks_persistent set rating = ?, lastRated = ?, prevRating = ? where urlmd5 = ?', undef, $rating100ScaleValue, $lastRatedValue, $previousRatingValue, $urlmd5Candidate) };
+						# an entry restored earlier in this run with a newer lastRated wins
+						if (defined $restoredLastRated{$urlmd5Candidate} && $restoredLastRated{$urlmd5Candidate} > ($lastRatedValue // 0)) {
+							$updated = 1;
+							last;
+						}
+						# only match rows of tracks that exist in the current library, not orphans left over from before a rescan
+						my $rowsAffected = eval { $dbh->do('update tracks_persistent set rating = ?, lastRated = ?, prevRating = ? where urlmd5 = ? and exists (select 1 from tracks where tracks.urlmd5 = tracks_persistent.urlmd5)', undef, $rating100ScaleValue, $lastRatedValue, $previousRatingValue, $urlmd5Candidate) };
 						if ($@) {
 							$log->error("Database error: $@");
 							$restoreErrors++;
@@ -2668,7 +2675,8 @@ sub handleEndElement {
 						}
 						if ($rowsAffected && $rowsAffected > 0) {
 							$updated = 1;
-							$restoreCount++;
+							$restoreCount++ unless exists $restoredLastRated{$urlmd5Candidate};
+							$restoredLastRated{$urlmd5Candidate} = $lastRatedValue // 0;
 							last;
 						}
 					}
