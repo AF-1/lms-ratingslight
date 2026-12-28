@@ -1,6 +1,6 @@
 Ratings Light
 ====
-![Min. LMS Version](https://raw.githubusercontent.com/AF-1/sobras/main/badges/RatingsLight/min-lms.svg)<br>
+<picture><img src="https://raw.githubusercontent.com/AF-1/sobras/main/badges/RatingsLight/min-lms.svg" alt="Min. LMS Version"></picture><br>
 
 <img src="screenshots/rl_repo_icon.png" align="right" width="70px">**Ratings Light** takes care of rating tracks in your LMS library. See [**features**](#features) section for details.
 <br><br clear="right">
